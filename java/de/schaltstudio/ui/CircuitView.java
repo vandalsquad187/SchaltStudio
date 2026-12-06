@@ -53,6 +53,7 @@ public class CircuitView extends View {
     Circuit.Comp moveComp;
     final List<int[]> moveSnap = new ArrayList<>();
     float moveGrabGX, moveGrabGY;
+    boolean moveMarked = false;   // Undo-Snapshot nur beim ersten echten Verschieben
     Circuit.Comp pressComp;
     boolean movedFar = false, lpFired = false;
 
@@ -1093,6 +1094,7 @@ public class CircuitView extends View {
         Circuit.Comp hc = hitComp(gx, gy);
         if (hc != null) {
             moveComp = hc;
+            moveMarked = false;
             moveGrabGX = gx - hc.x; moveGrabGY = gy - hc.y;
             snapshotPorts(hc);
             selCompId = hc.id;
@@ -1164,6 +1166,7 @@ public class CircuitView extends View {
             if (isRail(moveComp.tag)) {
                 int nx = gx - Math.round(moveGrabGX);
                 if (nx != moveComp.x) {
+                    if (!moveMarked) { circuit.markUndo(); moveMarked = true; }
                     int oldx = moveComp.x;
                     moveComp.x = nx;
                     for (Circuit.Wire w : circuit.wires) {
@@ -1176,6 +1179,7 @@ public class CircuitView extends View {
                 int nx = gx - Math.round(moveGrabGX), ny = gy - Math.round(moveGrabGY);
                 int dx = nx - moveComp.x, dy = ny - moveComp.y;
                 if (dx != 0 || dy != 0) {
+                    if (!moveMarked) { circuit.markUndo(); moveMarked = true; }
                     for (int[] s : moveSnap) {
                         for (Circuit.Wire w : circuit.wires)
                             for (int i = 0; i < w.pts.length; i += 2)
@@ -1230,6 +1234,7 @@ public class CircuitView extends View {
                 if (linkKind == LINK_PSW) {
                     if (listener != null) listener.onPswPortPick(h, linkSrc);
                 } else {
+                    circuit.markUndo();
                     linkSrc.link = h.id;
                     if (linkKind == LINK_CONTACT) linkSrc.name = h.name;
                     if (listener != null) listener.onToast("Verknüpft mit " + h.name);
@@ -1350,6 +1355,17 @@ public class CircuitView extends View {
     public void selectNothing() {
         selCompId = null;
         linkSrc = null;
+        cancelWireSilent();
+        invalidate();
+    }
+
+    /** Nach Undo/Neuladen: alle Zeiger auf (nicht mehr existierende) Bauteile freigeben. */
+    public void clearTransient() {
+        moveComp = null;
+        moveMarked = false;
+        pressComp = null;
+        linkSrc = null;
+        selCompId = null;
         cancelWireSilent();
         invalidate();
     }

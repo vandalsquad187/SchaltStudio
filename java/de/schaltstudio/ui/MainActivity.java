@@ -47,11 +47,16 @@ public class MainActivity extends Activity implements CircuitView.Listener {
         @Override public void run() {
             if (engine != null && engine.running) {
                 engine.tick();
+                // Kurzschluss nur bei Zustandswechsel melden (nicht jeden Tick)
+                if (engine.shortCircuit && !shortWas)
+                    toast("⚠ Kurzschluss! L- und 0-Seite sind direkt verbunden.");
+                shortWas = engine.shortCircuit;
                 view.invalidate();
                 timer.postDelayed(this, TICK);
             }
         }
     };
+    boolean shortWas = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -108,6 +113,7 @@ public class MainActivity extends Activity implements CircuitView.Listener {
 
         btnSim = barBtn(bar, "▶ Sim");
         btnSim.setOnClickListener(v -> toggleSim());
+        barBtn(bar, "↩").setOnClickListener(v -> doUndo());
         barBtn(bar, "Neu").setOnClickListener(v -> confirmNew());
         barBtn(bar, "Beispiele").setOnClickListener(v -> showExamples());
         barBtn(bar, "Öffnen").setOnClickListener(v -> showOpen());
@@ -191,6 +197,7 @@ public class MainActivity extends Activity implements CircuitView.Listener {
 
     void install(Circuit c) {
         view.cancelWire();
+        c.undoEnabled = true;   // Undo-Snapshots brauchen org.json (nur in der UI)
         view.circuit = c;
         engine = new Engine(c);
         view.engine = engine;
@@ -202,6 +209,11 @@ public class MainActivity extends Activity implements CircuitView.Listener {
 
     void toggleSim() {
         if (engine == null) return;
+        if (!engine.running) {
+            // Sim-Start: laufende Zustände (Störung, Taster, Zylinder, Zeitrelais) zurücksetzen
+            view.circuit.resetRunState();
+            shortWas = false;
+        }
         engine.running = !engine.running;
         view.cancelWire();
         view.selectNothing();
@@ -224,6 +236,23 @@ public class MainActivity extends Activity implements CircuitView.Listener {
     @Override
     protected void onResume() {
         super.onResume();
+    }
+
+    // ------------------------------------------------------------------ Undo
+
+    /** Letzte Änderung rückgängig machen (Bauteile, Leitungen, Verknüpfungen, Verschieben). */
+    void doUndo() {
+        if (engine != null && engine.running) { toast("Erst Simulation stoppen"); return; }
+        if (!view.circuit.undo()) { toast("Nichts rückgängig zu machen"); return; }
+        view.clearTransient();          // Zeiger auf gelöschte Bauteile freigeben
+        shortWas = false;
+        if (engine != null) {
+            engine.shortCircuit = false;
+            engine.linesL.clear(); engine.linesR.clear();
+            engine.linesP.clear(); engine.linesV.clear();
+        }
+        setTitle("SchaltStudio — " + view.circuit.name);
+        view.invalidate();
     }
 
     // ------------------------------------------------------------------ Paletten
@@ -326,10 +355,13 @@ public class MainActivity extends Activity implements CircuitView.Listener {
                     switch (ids.get(which)) {
                         case 0: rename(c); break;
                         case 1: view.startLink(c); break;
-                        case 2: c.crane = !c.crane; view.invalidate(); break;
+                        case 2:
+                            view.circuit.markUndo();
+                            c.crane = !c.crane; view.invalidate(); break;
                         case 4: showDelayDialog(c); break;
                         case 5: showThrDialog(c); break;
                         case 6:
+                            view.circuit.markUndo();
                             c.link = "";
                             invalidate();
                             break;
@@ -365,6 +397,7 @@ public class MainActivity extends Activity implements CircuitView.Listener {
         new AlertDialog.Builder(this)
                 .setTitle("Einschaltverzögerung")
                 .setItems(new String[]{"0,5 s", "1 s", "2 s", "5 s", "10 s"}, (d, w) -> {
+                    view.circuit.markUndo();
                     c.delaySec = vals[w];
                     invalidate();
                 })
@@ -377,6 +410,7 @@ public class MainActivity extends Activity implements CircuitView.Listener {
         new AlertDialog.Builder(this)
                 .setTitle("Auslöseschwelle des Rollenhebels (Zylinderposition)")
                 .setItems(new String[]{"25 %", "50 %", "75 %"}, (d, w) -> {
+                    view.circuit.markUndo();
                     c.thr = vals[w];
                     invalidate();
                 })
@@ -456,6 +490,7 @@ public class MainActivity extends Activity implements CircuitView.Listener {
                 .setTitle("Bezeichnung")
                 .setView(et)
                 .setPositiveButton("OK", (d, w) -> {
+                    view.circuit.markUndo();
                     c.name = et.getText().toString().trim();
                     view.invalidate();
                 })
@@ -487,6 +522,7 @@ public class MainActivity extends Activity implements CircuitView.Listener {
                 .setTitle("Verknüpfen mit")
                 .setItems(labels.toArray(new String[0]), (d, w) -> {
                     Circuit.Comp t = targets.get(w);
+                    view.circuit.markUndo();
                     c.link = t == null ? "" : t.id;
                     if (t != null && c.tag.equals(Circuit.CONTACT)) c.name = t.name;
                     view.invalidate();
@@ -510,6 +546,7 @@ public class MainActivity extends Activity implements CircuitView.Listener {
         new AlertDialog.Builder(this)
                 .setTitle("Druckschalter überwacht Anschluss…")
                 .setItems(labels.toArray(new String[0]), (d, w) -> {
+                    view.circuit.markUndo();
                     c.link = links.get(w);
                     invalidate();
                 }).show();
@@ -532,6 +569,7 @@ public class MainActivity extends Activity implements CircuitView.Listener {
             if (!"p".equals(p.kind)) continue;
             any = true;
             portBar.addView(portChip(p.label, () -> {
+                view.circuit.markUndo();
                 psw.link = target.id + ":" + p.label;
                 view.cancelLink();
                 hidePortBar();

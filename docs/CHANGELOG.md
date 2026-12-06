@@ -9,6 +9,28 @@ Alle nennenswerten Änderungen. Format nach
 
 ---
 
+## [1.4] – 2026-12-06 (versionCode 5)
+
+### Added
+- **Undo/Rückgängig:** „↩" in der Top-Leiste macht die letzte Änderung rückgängig –
+  Bauteile einfügen/löschen, Leitungen ziehen, Verschieben, Umbenennen, Verknüpfen
+  (per Antippen und aus der Liste), Verzögerung/Schwelle ändern. Stapel bis zu
+  60 Schritte; die Simulation muss dafür gestoppt sein
+- **Kurzschluss-Warnung:** Die Engine prüft pro Tick, ob die L-/0-Seite (bzw. L1/2/3
+  und 0) über leitende Kontakte direkt verbunden ist – beim ersten Auftreten erscheint
+  eine Meldung, Spulen dazwischen lösen nichts aus
+- **Sim-Start räumt auf:** Beim ▶-Start werden Motorschutzschalter zurückgestellt,
+  Taster/Ventile losgelassen, Zylinder in Grundstellung und Zeitrelais auf Null gesetzt
+  (Störungen latchten zuvor über das Datei-Laden hinaus)
+- **Beispiel „Wendeschütz":** K1/K2 mit Gegensprech-Verriegelung, Selbsthaltung,
+  Not-Halt (S0) und Phasentausch für die Rückwärtsdrehung
+
+### Tests
+- `EngineTest` auf 50 Checks erweitert (u. a. vier Kurzschluss-Fälle),
+  `ExSanity` auf 29 Checks (Wendeschütz-Folge: vorwärts → Sperre → Not-Halt → rückwärts → Sperre)
+
+---
+
 ## [1.3] – 2026-11-12 (versionCode 4)
 
 ### Added

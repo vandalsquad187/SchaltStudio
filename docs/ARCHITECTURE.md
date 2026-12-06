@@ -33,6 +33,21 @@ java/de/schaltstudio/
 - **Motorschutzschalter:** Pole 1‑2/3‑4/5‑6 + Hilfsöffner 95‑96 leiten, solange
   `tripped == false`; der Zustand latcht bis zum manuellen Zurücksetzen (Tap im
   Simulationsmodus) und wird in der JSON-Datei (`"tr"`) mitgeführt.
+- **Kurzschluss-Erkennung:** Nach jedem Fixpunkt wird geprüft, ob der 0-Samen
+  (`RR`) vom L-Samen (`RL`/`R3`) erreichbar ist – also L und 0 über leitende
+  Kontakte verbunden sind. Spulen bilden keine Adjazenzkante und lösen das daher
+  nicht aus; das Ergebnis liegt als `Engine.shortCircuit` und wird von der UI
+  zustandsabhängig (nur bei Wechsel) gemeldet.
+
+## Undo
+
+`Circuit` hält einen Snapshot-Stapel (`markUndo()`/`undo()`, max. 60 Einträge) als
+JSON-String. Die Mutationsmethoden (`addComp`, `addWire`, `removeComp`, `removeWire`)
+markieren automatisch, Feldänderungen (Verschieben, Verknüpfen, Umbenennen, Dialoge)
+markieren explizit vor der Änderung. Snapshots brauchen org.json, deshalb ist Undo
+über `undoEnabled` zunächst ausgeschaltet – die VM-Tests laufen JSON-frei weiter.
+Nach einem Undo gibt `CircuitView.clearTransient()` alle Zeiger auf gelöschte
+Bauteile (Verschieben, Auswahl, Verknüpf-Quelle) frei.
 
 ## Pneumatik
 

@@ -21,6 +21,7 @@ public class Examples {
         l.add(new Ex("Elektro: Selbsthaltung mit Melder", exSelbsthaltung()));
         l.add(new Ex("Elektro: Drehstrom-Motor mit Schütz (3~)", exMotor()));
         l.add(new Ex("Elektro: Stern-Dreieck-Anlauf mit Motorschutzschalter", exSternDreieck()));
+        l.add(new Ex("Elektro: Wendeschütz (Motor vorwärts/rückwärts)", exWende()));
         l.add(new Ex("Elektropneumatik: Zylinder mit Selbsthaltung", exElektroPneu()));
         return l;
     }
@@ -258,6 +259,69 @@ public class Examples {
         k3i.link = k3.id; k3i.name = k3.name;
         k2i.link = k2.id; k2i.name = k2.name;
         kt.delaySec = 2f;
+        return c;
+    }
+
+    /**
+     * Wendeschütz: K1 schaltet den Motor vorwärts, K2 rückwärts (zwei Phasen vertauscht).
+     * Gegensprech-Verriegelung: solange K1 zieht, ist der K2-Weg offen – und umgekehrt.
+     * S0 ist ein Not-Halt (Öffner), der den gesamten Steuerstromkreis trennt.
+     */
+    private static Circuit exWende() {
+        Circuit c = new Circuit();
+        c.name = "Wendeschütz (Motor vorwärts/rückwärts)";
+        c.addComp(Circuit.RAIL3, 1, 2);                        // L1/2/3
+        c.addComp(Circuit.RAIL_R, 52, 2);                      // 0
+        Circuit.Comp k1 = c.addComp(Circuit.CONTACTOR, 38, 4); // K1 vorwärts (Hauptkontakt 6-8)
+        Circuit.Comp k2 = c.addComp(Circuit.CONTACTOR, 38, 14);// K2 rückwärts (Hauptkontakt 16-18)
+        Circuit.Comp m = c.addComp(Circuit.MOTOR, 46, 6);      // M1 (Klemmen 46/6-8)
+        // Steuerstromkreis
+        Circuit.Comp s0 = c.addComp(Circuit.PUSHBTN_NC, 6, 22);// Not-Halt
+        Circuit.Comp s1 = c.addComp(Circuit.PUSHBTN, 6, 26);   // Start vorwärts
+        Circuit.Comp k1h = c.addComp(Circuit.CONTACT, 6, 28);  // Selbsthaltung K1
+        Circuit.Comp k2i = c.addComp(Circuit.CONTACT_NC, 13, 26); // Gegensprech K2
+        Circuit.Comp s2 = c.addComp(Circuit.PUSHBTN, 6, 30);   // Start rückwärts
+        Circuit.Comp k2h = c.addComp(Circuit.CONTACT, 6, 32);  // Selbsthaltung K2
+        Circuit.Comp k1i = c.addComp(Circuit.CONTACT_NC, 13, 30); // Gegensprech K1
+
+        // ---- Leistung: Schiene -> K1 (Reihen 6-8), Abzweige für K2 mit Phasentausch ----
+        c.addWire(new int[]{1, 6, 10, 6, 38, 6});              // L1 -> K1.1  (Abzweig 10/6)
+        c.addWire(new int[]{1, 7, 12, 7, 38, 7});              // L2 -> K1.3  (Abzweig 12/7)
+        c.addWire(new int[]{1, 8, 11, 8, 38, 8});              // L3 -> K1.5  (Abzweig 11/8)
+        c.addWire(new int[]{41, 6, 46, 6});                    // K1.2 -> U
+        c.addWire(new int[]{41, 7, 46, 7});                    // K1.4 -> V
+        c.addWire(new int[]{41, 8, 46, 8});                    // K1.6 -> W
+        // K2 bekommt L3/L2/L1 in umgekehrter Folge => U und W vertauscht = Rückwärts
+        c.addWire(new int[]{11, 8, 11, 16, 38, 16});           // L3 -> K2.1
+        c.addWire(new int[]{12, 7, 12, 17, 38, 17});           // L2 -> K2.3
+        c.addWire(new int[]{10, 6, 10, 18, 38, 18});           // L1 -> K2.5
+        c.addWire(new int[]{41, 16, 43, 16, 43, 6, 46, 6});    // K2.2 -> U (Endstück = K1-Leitung)
+        c.addWire(new int[]{41, 17, 44, 17, 44, 7, 46, 7});    // K2.4 -> V
+        c.addWire(new int[]{41, 18, 45, 18, 45, 8, 46, 8});    // K2.6 -> W
+        c.addWire(new int[]{41, 4, 52, 4});                    // K1.A2 -> 0
+        c.addWire(new int[]{41, 14, 52, 14});                  // K2.A2 -> 0
+
+        // ---- Steuerstromkreis: L -> S0 (Not-Halt) -> Sammelschiene ----
+        c.addWire(new int[]{1, 22, 6, 22});                                    // 23 L -> S0
+        c.addWire(new int[]{9, 22, 11, 22, 11, 24, 2, 24,
+                             2, 26, 2, 28, 2, 30, 2, 32, 6, 32});               // Sammelschiene
+        c.addWire(new int[]{2, 26, 6, 26});                                    // -> S1
+        c.addWire(new int[]{2, 28, 6, 28});                                    // -> K1-Hilfskontakt
+        c.addWire(new int[]{2, 30, 6, 30});                                    // -> S2
+        // Fahrweg vorwärts: (S1 || K1-H) -> K2-Gegensprech -> K1.A1
+        c.addWire(new int[]{9, 26, 11, 26, 13, 26});                           // S1 -> K2i
+        c.addWire(new int[]{9, 28, 11, 28, 11, 26});                           // K1-H -> Knoten
+        c.addWire(new int[]{16, 26, 16, 24, 36, 24, 36, 4, 38, 4});            // K2i -> K1.A1
+        // Fahrweg rückwärts: (S2 || K2-H) -> K1-Gegensprech -> K2.A1
+        c.addWire(new int[]{9, 30, 11, 30, 13, 30});                           // S2 -> K1i
+        c.addWire(new int[]{9, 32, 11, 32, 11, 30});                           // K2-H -> Knoten
+        c.addWire(new int[]{16, 30, 33, 30, 33, 14, 38, 14});                  // K1i -> K2.A1
+
+        s0.name = "S0"; s1.name = "S1"; s2.name = "S2";
+        k1h.link = k1.id; k1h.name = k1.name;      // Selbsthaltung K1
+        k2h.link = k2.id; k2h.name = k2.name;      // Selbsthaltung K2
+        k2i.link = k2.id; k2i.name = k2.name;      // Gegensprech: offen, solange K2 zieht
+        k1i.link = k1.id; k1i.name = k1.name;      // Gegensprech: offen, solange K1 zieht
         return c;
     }
 

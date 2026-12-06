@@ -3,6 +3,7 @@ package de.schaltstudio.core;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -230,6 +231,7 @@ public class Circuit {
     }
 
     public Comp addComp(String tag, int x, int y) {
+        markUndo();
         Comp c = new Comp();
         c.id = "c" + (++uid);
         c.tag = tag;
@@ -245,6 +247,7 @@ public class Circuit {
 
     public Wire addWire(int[] pts, boolean electric) {
         if (pts == null || pts.length < 4 || pts.length % 2 != 0) return null;
+        markUndo();
         Wire w = new Wire();
         w.id = "w" + (++uid);
         w.pts = pts;
@@ -272,6 +275,7 @@ public class Circuit {
     }
 
     public void removeComp(Comp c) {
+        markUndo();
         comps.remove(c);
         for (Comp o : comps) {
             if (c.id.equals(o.link)) o.link = "";
@@ -285,7 +289,78 @@ public class Circuit {
         wires.removeAll(dead);
     }
 
-    public void removeWire(Wire w) { wires.remove(w); }
+    public void removeWire(Wire w) { markUndo(); wires.remove(w); }
+
+    // ------------------------------------------------------------------ Undo
+
+    private final ArrayDeque<String> undoStack = new ArrayDeque<>();
+    public static final int UNDO_LIMIT = 60;
+
+    /** Undo nur in der UI aktivieren: Snapshots brauchen org.json (nicht im VM-Test-CP). */
+    public boolean undoEnabled = false;
+
+    /**
+     * Snapshot des aktuellen Plans auf den Undo-Stapel legen.
+     * Bei automatischen Aufrufen (addComp/addWire/…) vor der Änderung aufrufen;
+     * bei Feldänderungen (Verschieben, Verknüpfen, Umbenennen) ebenfalls vorher.
+     */
+    public void markUndo() {
+        if (!undoEnabled) return;
+        undoStack.push(toJson().toString());
+        while (undoStack.size() > UNDO_LIMIT) undoStack.removeLast();
+    }
+
+    public boolean canUndo() { return !undoStack.isEmpty(); }
+
+    /** Letzte Änderung rückgängig machen. true, wenn etwas zurückgesetzt wurde. */
+    public boolean undo() {
+        if (undoStack.isEmpty()) return false;
+        try {
+            Circuit t = fromJson(new JSONObject(undoStack.pop()));
+            name = t.name;
+            comps.clear(); wires.clear();
+            comps.addAll(t.comps); wires.addAll(t.wires);
+            uid = t.uid;
+            rebuildNameCount();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Vor dem Simulationsstart: Laufzeit-/Störzustände zurücksetzen (Zeichnung bleibt). */
+    public void resetRunState() {
+        for (Comp c : comps) {
+            c.man = false;         // Taster/Ventile nicht gedrückt
+            c.tripped = false;     // Motorschutzschalter zurückgestellt
+            c.powered = false;
+            c.pilot12 = c.pilot14 = false;
+            c.cyl = 0f;            // Zylinder in Grundstellung
+            c.anim = 0f;
+            c.tAccum = 0f;         // Zeitrelais zurück
+            c.en = false;
+            c.hot = false;
+            c.moveDir = 0;
+            // c.sw (Schalterstellung) bleibt, wie gezeichnet
+        }
+        for (Wire w : wires) { w.hot = false; w.ret = false; w.vent = false; }
+    }
+
+    /** Namenszähler aus den vorhandenen Bauteilnamen neu aufbauen (Doppelnamen verhindern). */
+    private void rebuildNameCount() {
+        nameCount.clear();
+        for (Comp k : comps) {
+            if (k.name == null || k.name.isEmpty()) continue;
+            int i = k.name.length();
+            while (i > 0 && Character.isDigit(k.name.charAt(i - 1))) i--;
+            if (i == 0 || i == k.name.length()) continue;
+            try {
+                int n = Integer.parseInt(k.name.substring(i));
+                Integer cur = nameCount.get(k.name.substring(0, i));
+                if (cur == null || n > cur) nameCount.put(k.name.substring(0, i), n);
+            } catch (NumberFormatException ig) { }
+        }
+    }
 
     public static boolean touches(Wire w, int x, int y) {
         for (int i = 0; i + 1 < w.pts.length; i += 2)

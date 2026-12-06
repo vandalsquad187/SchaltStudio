@@ -17,6 +17,8 @@ public class Engine {
 
     public final Circuit c;
     public boolean running = false;
+    /** true, wenn die L-Seite die 0-Seite berührt (Kurzschluss-Meldung für die UI). */
+    public boolean shortCircuit = false;
 
     // Sichtbare Netzauswertung (für die Ansicht)
     public Set<String> linesL = new HashSet<>(); // stromführend (rot)
@@ -167,6 +169,16 @@ public class Engine {
                 String seedR = dsu.find("RR");
                 linesR.add(seedR);
                 bfs(adj, seedR, linesR);
+            }
+            // Kurzschluss: L-Seite (Schiene oder L1/2/3) erreicht über leitende
+            // Kontakte die 0/L-Seite — oder umgekehrt. Normale Kreise mit Spule
+            // dazwischen lösen das nicht aus (Spulen bilden keine Adjazenz).
+            {
+                boolean sh = false;
+                if (railR != null && linesL.contains(dsu.find("RR"))) sh = true;
+                if (railL != null && linesR.contains(dsu.find("RL"))) sh = true;
+                if (rail3 != null && linesR.contains(dsu.find("R3"))) sh = true;
+                shortCircuit = sh;
             }
 
             for (Circuit.Comp comp : c.comps) {

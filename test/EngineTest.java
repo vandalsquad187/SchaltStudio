@@ -333,6 +333,19 @@ public class EngineTest {
         return c;
     }
 
+    // ---------------------------------------------------------------- Kurzschluss
+
+    /** L+ und 0 verbunden über einen Schalter: einmal offen (kein Kurz), einmal zu (Kurz). */
+    static Circuit shortCirc() {
+        Circuit c = new Circuit();
+        c.addComp(Circuit.RAIL_L, 1, 4);
+        c.addComp(Circuit.RAIL_R, 50, 4);
+        Circuit.Comp sw = c.addComp(Circuit.SWITCH, 6, 4);
+        c.addWire(new int[]{1, 4, 6, 4});
+        c.addWire(new int[]{9, 4, 50, 4});
+        return c;
+    }
+
     public static void main(String[] args) {
         // ================= Selbsthaltung =================
         {
@@ -545,6 +558,32 @@ public class EngineTest {
             f1.tripped = true;
             pump(e, 4);
             check("Y/D: Motorschutz trennt alles", !k1.powered && !k2.powered && !k3.powered && !m.powered);
+        }
+
+        // ================= Kurzschluss-Erkennung =================
+        {
+            Circuit c = shortCirc();
+            Engine e = new Engine(c);
+            Circuit.Comp sw = c.comps.get(2);
+            e.running = true;
+            pump(e, 3);
+            check("Kurzschluss: offener Schalter = kein Kurz", !e.shortCircuit);
+            sw.sw = true;
+            pump(e, 3);
+            check("Kurzschluss: L+ mit 0 verbunden wird gemeldet", e.shortCircuit);
+            sw.sw = false;
+            pump(e, 3);
+            check("Kurzschluss: Meldung verschwindet wieder", !e.shortCircuit);
+
+            // Spule im Stromkreis ist KEIN Kurzschluss
+            Circuit cs = selbst();
+            Engine es = new Engine(cs);
+            es.running = true;
+            Circuit.Comp s = cs.comps.get(3);
+            s.man = true;
+            pump(es, 5);
+            check("Kurzschluss: Spule dazwischen löst nichts aus", !es.shortCircuit);
+            s.man = false;
         }
 
         System.out.println(fails == 0 ? "\nALLES OK" : "\n" + fails + " FEHLER");

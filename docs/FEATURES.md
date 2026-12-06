@@ -14,14 +14,17 @@ Bearbeitungsmodus direkt weiter.
 | Editor | Bauteile einfügen, verschieben, löschen, umbenennen | ✅ |
 | Editor | Orthogonal am Raster verdrahten, T-Stöße per Ecke | ✅ |
 | Editor | Zoom, Schieben, Auswahl mit gestrichelter Verbindungslinie | ✅ |
+| Editor | Undo/Rückgängig (bis 60 Schritte, „↩" in der Top-Leiste) | ✅ |
 | Verknüpfen | Kontakt → Spule per Antippen (Ziele pulsieren blau) | ✅ |
 | Simulation | Elektro: Kontakte, Spulen, Schütze, Selbsthaltung, Verriegelung | ✅ |
+| Simulation | Wendeschütz: zwei Schütze, Gegensprech, Phasentausch (Beispiel) | ✅ |
+| Simulation | Kurzschluss-Erkennung (L/0 verbunden → Meldung) | ✅ |
 | Simulation | Motorschutzschalter (Bimetall): auslösen/zurückstellen per Tap | ✅ |
 | Simulation | Zeitrelais (einschaltverzögert 0,5/1/2/5/10 s) | ✅ |
 | Simulation | Drehstrom-Motor 3~ und Motor 3~ mit 6 Klemmen (Stern/Dreieck) | ✅ |
 | Simulation | Pneumatik: 3/2-, 5/2-Ventile, Zylinder, Rollenhebel | ✅ |
 | Simulation | Elektropneumatik: Magnetspule, Druckschalter | ✅ |
-| Beispiele | 8 fertige Schaltungen zum Studieren | ✅ |
+| Beispiele | 9 fertige Schaltungen zum Studieren | ✅ |
 | Persistenz | Pläne als JSON speichern/laden | ✅ |
 | Bedienung | Deutsche Oberfläche, komplett offline | ✅ |
 

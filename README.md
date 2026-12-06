@@ -22,15 +22,20 @@ Der Kern (Zeichnen + Simulation) ist komplett nutzbar. Zukunftsideen wie Zeitdia
   verdrahten, Verschieben per Drag, Zoom/Pinch
 - ⚡ **Elektro-Simulation** – Stromlaufpläne mit Kontakten, Spulen, Schützen,
   Motorschutzschaltern, Zeitrelais, Drehstrommotoren (3~ und 6-Klemmen), Selbsthaltung,
-  Gegensprech-Verriegelung, Stern-Dreieck-Anlauf
+  Gegensprech-Verriegelung, Stern-Dreieck-Anlauf, Wendeschütz (Vorwärts/Rückwärts)
+- ⚠️ **Kurzschluss-Warnung** – ist L (oder L1/2/3) mit 0 verbunden, meldet die App das
+  sofort; Spulen dazwischen lösen die Warnung nicht aus
+- ↩️ **Rückgängig** – jeder Schritt (Bauteil, Leitung, Verschieben, Verknüpfen,
+  Umbenennen) lässt sich mit „↩" zurücknehmen (bis 60 Schritte)
 - 🎈 **Pneumatik-Simulation** – 3/2- und 5/2-Ventile, Zylinder (ein-/doppelwirkend),
   Rollenhebelventil, Magnetspule, Elektropneumatik-Kombinationen
 - 🔗 **Verknüpfen per Antippen** – Kontakt einfach auf die passende Spule antippen
   (mögliche Ziele pulsieren blau)
 - 🧪 **Simulationsbetrieb** – Taster gedrückt halten, Schalter antippen,
-  Motorschutzschalter antippen = auslösen/zurückstellen
-- 💾 **Beispiele** – fertige Schaltungen zum Studieren (Selbsthaltung, Motor mit Schütz,
-  Stern-Dreieck-Anlauf, Folgeschaltung, Elektropneumatik)
+  Motorschutzschalter antippen = auslösen/zurückstellen; der ▶-Start setzt Störungen,
+  Taster und Zylinder sauber zurück
+- 💾 **Beispiele** – 9 fertige Schaltungen zum Studieren (Selbsthaltung, Motor mit Schütz,
+  Wendeschütz, Stern-Dreieck-Anlauf, Folgeschaltung, Elektropneumatik …)
 - 💾 **Speichern/Laden** – Pläne als JSON auf dem Gerät
 
 ## Technologien

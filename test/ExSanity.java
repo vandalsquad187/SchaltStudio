@@ -74,6 +74,65 @@ public class ExSanity {
             check("Stern-Dreieck-Beispiel: Motorschutz trennt alles", !k1.powered && !k2.powered && !k3.powered && !m.powered);
         }
 
+        // ---- Wendeschütz ----
+        Examples.Ex wd = null;
+        for (Examples.Ex ex : Examples.all())
+            if (ex.circuit.name.contains("Wendeschütz")) wd = ex;
+        check("Beispiel Wendeschütz vorhanden", wd != null);
+        if (wd != null) {
+            Circuit c = Examples.all().get(indexOfName(wd.circuit.name)).circuit;
+            Engine e = new Engine(c);
+            e.running = true;
+            Circuit.Comp k1 = null, k2 = null, s0 = null, s1 = null, s2 = null, m = null;
+            for (Circuit.Comp comp : c.comps) {
+                if (Circuit.CONTACTOR.equals(comp.tag)) {
+                    if (k1 == null) k1 = comp; else k2 = comp;
+                }
+                if ("S0".equals(comp.name)) s0 = comp;
+                if ("S1".equals(comp.name)) s1 = comp;
+                if ("S2".equals(comp.name)) s2 = comp;
+                if (Circuit.MOTOR.equals(comp.tag)) m = comp;
+            }
+            check("Wendeschütz: 2 Schütze, 3 Taster, Motor drin",
+                    k1 != null && k2 != null && s0 != null && s1 != null && s2 != null && m != null);
+            for (int i = 0; i < 4; i++) e.tick();
+            check("Wendeschütz: ruht", !k1.powered && !k2.powered && !m.powered);
+            check("Wendeschütz: kein Kurzschluss", !e.shortCircuit);
+
+            s1.man = true;
+            for (int i = 0; i < 6; i++) e.tick();
+            check("Wendeschütz: vorwärts (K1 zieht, Motor läuft)", k1.powered && m.powered);
+            s1.man = false;
+            for (int i = 0; i < 4; i++) e.tick();
+            check("Wendeschütz: Selbsthaltung hält", k1.powered && m.powered);
+
+            s2.man = true;                       // Rückwärts-Taster gedrückt…
+            for (int i = 0; i < 6; i++) e.tick();
+            check("Wendeschütz: Gegensprech sperrt K2", !k2.powered && k1.powered);
+            s2.man = false;
+            for (int i = 0; i < 4; i++) e.tick();
+            check("Wendeschütz: immer noch kein Kurzschluss", !e.shortCircuit);
+
+            s0.man = true;                       // Not-Halt betätigen
+            for (int i = 0; i < 6; i++) e.tick();
+            check("Wendeschütz: Not-Halt trennt alles", !k1.powered && !k2.powered && !m.powered);
+            s0.man = false;
+            for (int i = 0; i < 4; i++) e.tick();
+            check("Wendeschütz: bleibt nach Not-Halt aus", !k1.powered && !m.powered);
+
+            s2.man = true;                       // jetzt rückwärts frei
+            for (int i = 0; i < 6; i++) e.tick();
+            check("Wendeschütz: rückwärts (K2 zieht, Motor läuft)", k2.powered && m.powered);
+            s2.man = false;
+            for (int i = 0; i < 4; i++) e.tick();
+            check("Wendeschütz: Selbsthaltung K2 hält", k2.powered && m.powered);
+
+            s1.man = true;                       // Gegenrichtung gedrückt: K1 bleibt gesperrt
+            for (int i = 0; i < 6; i++) e.tick();
+            check("Wendeschütz: Gegensprech sperrt K1", !k1.powered && k2.powered);
+            check("Wendeschütz: weiterhin kein Kurzschluss", !e.shortCircuit);
+        }
+
         if (folge != null) {
             Circuit c = Examples.all().get(indexOfName(folge.circuit.name)).circuit;
             Engine e = new Engine(c);

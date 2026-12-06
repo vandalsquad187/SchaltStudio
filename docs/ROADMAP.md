@@ -6,11 +6,11 @@ Geplante und offene Verbesserungen, sortiert nach Nutzen.
 
 | Thema | Beschreibung | Status |
 |---|---|---|
-| Undo/Rückgängig | Vollständiger Undo-Stack für Bauteile, Leitungen, Verknüpfungen | 🟡 geplant |
-| Kurzschluss-Warnung | Spule direkt L→0 ohne Kontakt melden (rotes Blinken + Toast) | 🟡 geplant |
+| Undo/Rückgängig | Vollständiger Undo-Stack für Bauteile, Leitungen, Verknüpfungen | ✅ erledigt (1.4) |
+| Kurzschluss-Warnung | L-/0-Seite direkt verbunden melden (Toast beim ersten Auftreten) | ✅ erledigt (1.4) |
 | Unverdrahtete Ports | Nicht angeschlossene Anschlüsse dezent markieren | 🟡 geplant |
-| Sim-Start räumt auf | Störungen/Taster/Schalter beim ▶-Start zurücksetzen | 🟡 geplant |
-| Wendeschütz-Beispiel | Reversieren mit zwei Schützen und Gegensprech-Verriegelung | 🟡 geplant |
+| Sim-Start räumt auf | Störungen/Taster/Schalter beim ▶-Start zurücksetzen | ✅ erledigt (1.4) |
+| Wendeschütz-Beispiel | Reversieren mit zwei Schützen und Gegensprech-Verriegelung | ✅ erledigt (1.4) |
 | Grenzschalter | Rollenschalter, der an einer Zylinderposition automatisch schaltet | 🟡 geplant |
 
 ## v1.5 – Pneumatik-Tiefe
