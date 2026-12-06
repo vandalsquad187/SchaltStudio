@@ -8,10 +8,10 @@ Geplante und offene Verbesserungen, sortiert nach Nutzen.
 |---|---|---|
 | Undo/Rückgängig | Vollständiger Undo-Stack für Bauteile, Leitungen, Verknüpfungen | ✅ erledigt (1.4) |
 | Kurzschluss-Warnung | L-/0-Seite direkt verbunden melden (Toast beim ersten Auftreten) | ✅ erledigt (1.4) |
-| Unverdrahtete Ports | Nicht angeschlossene Anschlüsse dezent markieren | 🟡 geplant |
+| Unverdrahtete Ports | Nicht angeschlossene Anschlüsse dezent markieren | ✅ erledigt (1.4) |
 | Sim-Start räumt auf | Störungen/Taster/Schalter beim ▶-Start zurücksetzen | ✅ erledigt (1.4) |
 | Wendeschütz-Beispiel | Reversieren mit zwei Schützen und Gegensprech-Verriegelung | ✅ erledigt (1.4) |
-| Grenzschalter | Rollenschalter, der an einer Zylinderposition automatisch schaltet | 🟡 geplant |
+| Grenzschalter | Rollenschalter, der an einer Zylinderposition automatisch schaltet | ✅ erledigt (1.4) |
 
 ## v1.5 – Pneumatik-Tiefe
 

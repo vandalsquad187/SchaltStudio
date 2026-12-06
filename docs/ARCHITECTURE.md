@@ -55,6 +55,21 @@ Druckausbreitung von der Versorgung über Ventile bis zu Zylindern; der
 Rollenhebelventil-Port schaltet an einer verknüpften Zylinderposition automatisch
 (Schwelle 25/50/75 %).
 
+## Grenzschalter
+
+`GRANZ` (Schließer) und `GRANZ_NC` (Öffner) sind Zweiport-Kontakte wie `CONTACT`,
+schließen aber aus der Position des verknüpften Zylinders: `conducts()` vergleicht
+`linkedCyl(comp).cyl` mit `comp.thr`. Die Zylinderposition stammt wie beim
+Druckschalter aus dem vorherigen Tick (1-Tick-Verzögerung), die Zeichnung fragt
+`Engine.grenzClosed()` ab – dieselbe Laufzeit-Bedienung wie `pswClosed()`.
+
+## Offene Ports
+
+`Circuit.openPorts()` liefert alle Anschlusskoordinaten, an denen keine Leitungs-
+Ecke endet und kein zweiter Port sitzt – Pneumatik-Auslässe (Label 3/5) sind
+ausgenommen. `CircuitView` zeichnet sie als orangen Ring, solange die Simulation
+steht; der Test `ExSanity` prüft, dass Beispiele keine offenen Ports haben.
+
 ## Build-Pipeline (ohne Gradle)
 
 `build.sh` führt aus:

@@ -6,8 +6,10 @@ import org.json.JSONObject;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Datenmodell für eine Schaltung (Stromlauf + Pneumatik).
@@ -27,6 +29,8 @@ public class Circuit {
     public static final String PUSHBTN_NC = "pushbtncc";   // Taster (Öffner)
     public static final String TIMER = "zeit";             // Zeitrelais (einschaltverzögert)
     public static final String PSW = "psw";                // Druckschalter
+    public static final String GRANZ = "granz";           // Grenzschalter (Schließer, Rollenhebel)
+    public static final String GRANZ_NC = "granznc";      // Grenzschalter (Öffner)
     public static final String LAMP = "lamp";              // Melder (Farbe in kind)
     public static final String COIL = "coil";              // Spule
     public static final String SOLENOID = "vsol";          // Magnetspule für Pneumatikventil
@@ -55,7 +59,8 @@ public class Circuit {
     public static boolean isSwitching(String tag) {
         switch (tag) {
             case CONTACT: case CONTACT_NC: case SWITCH:
-            case PUSHBTN: case PUSHBTN_NC: case PSW: return true;
+            case PUSHBTN: case PUSHBTN_NC: case PSW:
+            case GRANZ: case GRANZ_NC: return true;
             default: return false;
         }
     }
@@ -124,6 +129,7 @@ public class Circuit {
         switch (c.tag) {
             case CONTACT: case CONTACT_NC: case SWITCH: case PUSHBTN: case PUSHBTN_NC:
             case COIL: case SOLENOID: case LAMP: case TIMER: case PSW:
+            case GRANZ: case GRANZ_NC:
                 l.add(pt(0, 0, "e", ""));
                 l.add(pt(3, 0, "e", ""));
                 break;
@@ -204,6 +210,32 @@ public class Circuit {
         return p;
     }
 
+    /**
+     * Rasterkoordinaten aller unverdrahteten Ports: an der Stelle endet keine Leitung
+     * und kein anderer Port sitzt darauf. Pneumatische Auslässe (3/5) bleiben draußen –
+     * die dürfen offen nach außen entlüften.
+     */
+    public List<int[]> openPorts() {
+        Set<String> vert = new HashSet<>();
+        for (Wire w : wires)
+            for (int i = 0; i + 1 < w.pts.length; i += 2) vert.add(w.pts[i] + "," + w.pts[i + 1]);
+        Set<String> seen = new HashSet<>(), busy = new HashSet<>();
+        for (Comp c : comps)
+            for (Pt p : portsOf(c)) {
+                String key = (c.x + p.dx) + "," + (c.y + p.dy);
+                if (!seen.add(key)) busy.add(key);
+            }
+        List<int[]> out = new ArrayList<>();
+        for (Comp c : comps)
+            for (Pt p : portsOf(c)) {
+                if ("p".equals(p.kind) && ("3".equals(p.label) || "5".equals(p.label))) continue;
+                String key = (c.x + p.dx) + "," + (c.y + p.dy);
+                if (vert.contains(key) || busy.contains(key)) continue;
+                out.add(new int[]{c.x + p.dx, c.y + p.dy});
+            }
+        return out;
+    }
+
     // ------------------------------------------------------------------ Beispielnamen
 
     public String nextName(String tag) {
@@ -211,6 +243,7 @@ public class Circuit {
         switch (tag) {
             case CONTACT: case CONTACT_NC: case COIL: case CONTACTOR: pfx = "K"; break;
             case SWITCH: case PUSHBTN: case PUSHBTN_NC: case PSW: pfx = "S"; break;
+            case GRANZ: case GRANZ_NC: pfx = "B"; break;
             case TIMER: pfx = "KT"; break;
             case MOTOR: case MOTOR6: pfx = "M"; break;
             case BIMET: pfx = "F"; break;

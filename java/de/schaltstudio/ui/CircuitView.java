@@ -182,6 +182,7 @@ public class CircuitView extends View {
                 cv.drawRect(sx(b[0]), sy(b[1]), sx(b[2]), sy(b[3]), pSel);
             }
         }
+        drawOpenPorts(cv);
         drawLinkHighlights(cv);
 
         pText.setTextSize(px(14));
@@ -276,12 +277,29 @@ public class CircuitView extends View {
         cv.drawText(n, x < getWidth() / 2 ? x + px(9) : x - px(58), px(20), pText);
     }
 
+    /**
+     * Unverdrahtete Ports: oranger Ring an jedem Anschluss, an dem keine Leitung endet.
+     * Läuft die Simulation, wird nichts gezeichnet (dort sind die Zustände ohnehin sichtbar).
+     */
+    void drawOpenPorts(Canvas cv) {
+        if (engine != null && engine.running) return;
+        List<int[]> open = circuit.openPorts();
+        if (open.isEmpty()) return;
+        pInk.setStyle(Paint.Style.STROKE);
+        pInk.setStrokeWidth(px(2f));
+        pInk.setColor(0xFFEF6C00);
+        float r = px(4.5f);
+        for (int[] p : open) cv.drawCircle(sx(p[0]), sy(p[1]), r, pInk);
+        pInk.setColor(INK);
+    }
+
     float[] compBBox(Circuit.Comp c) {
         switch (c.tag) {
             case Circuit.CONTACT: case Circuit.CONTACT_NC: case Circuit.SWITCH:
             case Circuit.PUSHBTN: case Circuit.PUSHBTN_NC:
             case Circuit.COIL: case Circuit.LAMP: case Circuit.SOLENOID:
             case Circuit.TIMER: case Circuit.PSW:
+            case Circuit.GRANZ: case Circuit.GRANZ_NC:
                 return new float[]{c.x - 0.4f, c.y - 1.55f, c.x + 3.4f, c.y + 0.95f};
             case Circuit.VALVE32R:
                 return new float[]{c.x - 0.9f, c.y - 1.15f, c.x + 2.2f, c.y + 1.45f};
@@ -325,6 +343,8 @@ public class CircuitView extends View {
             case Circuit.CYL_S: drawCylinder(cv, c, true); break;
             case Circuit.TIMER: drawTimer(cv, c); break;
             case Circuit.PSW: drawPSW(cv, c); break;
+            case Circuit.GRANZ: drawGrenz(cv, c, false); break;
+            case Circuit.GRANZ_NC: drawGrenz(cv, c, true); break;
             case Circuit.MOTOR: drawMotor(cv, c); break;
             case Circuit.MOTOR6: drawMotor6(cv, c); break;
             case Circuit.BIMET: drawBimet(cv, c); break;
@@ -358,6 +378,12 @@ public class CircuitView extends View {
             pText.setColor(0xFFEF6C00);
             pText.setTextSize(px(10));
             cv.drawText("→ Spule verknüpfen!", tx, ty + px(13), pText);
+        }
+        if ((c.tag.equals(Circuit.GRANZ) || c.tag.equals(Circuit.GRANZ_NC))
+                && (c.link == null || c.link.isEmpty()) && engine != null && !engine.running) {
+            pText.setColor(0xFFEF6C00);
+            pText.setTextSize(px(10));
+            cv.drawText("→ Zylinder verknüpfen!", tx, ty + px(13), pText);
         }
     }
 
@@ -641,6 +667,24 @@ public class CircuitView extends View {
         cv.drawText("P", sx(c.x + 2.15f), sy(c.y - 0.9f), pText);
     }
 
+    /** Grenzschalter: Kontakt mit Rollenhebel-Betätiger (Zylinderposition als Auslöser). */
+    void drawGrenz(Canvas cv, Circuit.Comp c, boolean nc) {
+        boolean closed = engine != null && engine.running && engine.grenzClosed(c);
+        drawContact(cv, c, nc, false, closed);
+        // Rollenhebel: Hebel am bewegten Kontaktkontakt + Rolle
+        float by = closed ? c.y : c.y - 0.47f;
+        pInk.setColor(INK);
+        pInk.setStyle(Paint.Style.STROKE);
+        pInk.setStrokeWidth(px(2.4f));
+        cv.drawLine(sx(c.x + 1.5f), sy(by), sx(c.x + 1.2f), sy(c.y - 1.0f), pInk);
+        pFill.setStyle(Paint.Style.FILL);
+        pFill.setColor(closed ? 0xFFE53935 : 0xFFFFFFFF);
+        cv.drawCircle(sx(c.x + 1.1f), sy(c.y - 1.2f), px(4.5f), pFill);
+        pInk.setStyle(Paint.Style.STROKE);
+        pInk.setStrokeWidth(px(2f));
+        cv.drawCircle(sx(c.x + 1.1f), sy(c.y - 1.2f), px(4.5f), pInk);
+    }
+
     void drawValve32R(Canvas cv, Circuit.Comp c) {
         boolean pressed = c.sw;
         float x0 = sx(c.x), y0 = sy(c.y), w = stepPx() * 2, h = stepPx();
@@ -856,7 +900,8 @@ public class CircuitView extends View {
         String t = src.tag;
         if (t.equals(Circuit.CONTACT) || t.equals(Circuit.CONTACT_NC)) linkKind = LINK_CONTACT;
         else if (t.equals(Circuit.SOLENOID)) linkKind = LINK_SOLENOID;
-        else if (t.equals(Circuit.VALVE32R)) linkKind = LINK_ROLLER;
+        else if (t.equals(Circuit.VALVE32R) || t.equals(Circuit.GRANZ) || t.equals(Circuit.GRANZ_NC))
+            linkKind = LINK_ROLLER;
         else if (t.equals(Circuit.PSW)) linkKind = LINK_PSW;
         else return;
         linkSrc = src;
@@ -899,7 +944,7 @@ public class CircuitView extends View {
         switch (linkKind) {
             case LINK_CONTACT: return "Ziel antippen: Spule · Zeitrelais · Schütz · leere Fläche = Abbrechen";
             case LINK_SOLENOID: return "Ventil antippen, das die Magnetspule steuert · leere Fläche = Abbrechen";
-            case LINK_ROLLER: return "Zylinder antippen, der den Rollenhebel auslöst · leere Fläche = Abbrechen";
+            case LINK_ROLLER: return "Zylinder antippen, der den Grenzschalter/Rollenhebel auslöst · leere Fläche = Abbrechen";
             case LINK_PSW: return "Pneumatik-Bauteil antippen, dessen Druck überwacht wird · leere Fläche = Abbrechen";
         }
         return "Ziel antippen · leere Fläche = Abbrechen";

@@ -346,6 +346,31 @@ public class EngineTest {
         return c;
     }
 
+    // ---------------------------------------------------------------- Grenzschalter
+    static Circuit grenzCirc() {
+        Circuit c = new Circuit();
+        c.addComp(Circuit.RAIL_L, 1, 4);
+        c.addComp(Circuit.RAIL_R, 30, 4);
+        Circuit.Comp b1 = c.addComp(Circuit.GRANZ, 8, 4);
+        Circuit.Comp h1 = c.addComp(Circuit.LAMP, 20, 4);
+        Circuit.Comp b2 = c.addComp(Circuit.GRANZ_NC, 8, 10);
+        Circuit.Comp h2 = c.addComp(Circuit.LAMP, 20, 10);
+        c.addWire(new int[]{1, 4, 8, 4});
+        c.addWire(new int[]{11, 4, 20, 4});
+        c.addWire(new int[]{23, 4, 30, 4});
+        c.addWire(new int[]{1, 10, 8, 10});
+        c.addWire(new int[]{11, 10, 20, 10});
+        c.addWire(new int[]{23, 10, 30, 10});
+        c.addComp(Circuit.SUPPLY, 2, 17);
+        c.addComp(Circuit.VALVE32, 7, 15);
+        Circuit.Comp zy = c.addComp(Circuit.CYL_S, 15, 13);
+        c.addWire(new int[]{4, 18, 5, 18, 5, 16, 7, 16}, false);
+        c.addWire(new int[]{9, 16, 16, 16, 16, 14}, false);
+        b1.link = zy.id;
+        b2.link = zy.id;
+        return c;
+    }
+
     public static void main(String[] args) {
         // ================= Selbsthaltung =================
         {
@@ -584,6 +609,43 @@ public class EngineTest {
             pump(es, 5);
             check("Kurzschluss: Spule dazwischen löst nichts aus", !es.shortCircuit);
             s.man = false;
+        }
+
+        // ================= Grenzschalter =================
+        {
+            Circuit c = grenzCirc();
+            Engine e = new Engine(c);
+            // 0 railL, 1 railR, 2 B1, 3 H1, 4 B2, 5 H2, 6 Versorgung, 7 Ventil, 8 Zylinder
+            Circuit.Comp b1 = c.comps.get(2), h1 = c.comps.get(3),
+                         b2 = c.comps.get(4), h2 = c.comps.get(5),
+                         vv = c.comps.get(7), zy = c.comps.get(8);
+            check("Grenzschalter: Schwellen-Vorgabe 50 %", b1.thr == 0.5f && b2.thr == 0.5f);
+            check("Grenzschalter: keine unverdrahteten Ports", c.openPorts().isEmpty());
+            e.running = true;
+
+            String link = b1.link;              // kurz ohne Zylinder prüfen
+            b1.link = ""; b2.link = "";
+            pump(e, 4);
+            check("Grenzschalter ohne Zylinder: Schließer leitet nicht", !h1.powered);
+            check("Grenzschalter ohne Zylinder: Öffner leitet", h2.powered);
+            check("Grenzschalter ohne Zylinder: kein Kurzschluss", !e.shortCircuit);
+            b1.link = link; b2.link = link;
+            pump(e, 4);
+            check("Grenzschalter: Grundstellung gemeldet", !h1.powered && h2.powered);
+
+            vv.man = true;
+            pump(e, 45);
+            check("Grenzschalter: Zylinder voll ausgefahren", zy.cyl > 0.95f);
+            check("Grenzschalter: Position gemeldet (Schließer an, Öffner aus)", h1.powered && !h2.powered);
+            check("Grenzschalter: kein Kurzschluss bei Meldung", !e.shortCircuit);
+
+            vv.man = false;
+            pump(e, 11);                        // noch über der Schwelle
+            check("Grenzschalter: über der Schwelle weiterhin gemeldet",
+                    zy.cyl > 0.6f && h1.powered && !h2.powered);
+            pump(e, 15);                        // darunter
+            check("Grenzschalter: unter der Schwelle zurückgemeldet",
+                    zy.cyl < 0.5f && !h1.powered && h2.powered);
         }
 
         System.out.println(fails == 0 ? "\nALLES OK" : "\n" + fails + " FEHLER");

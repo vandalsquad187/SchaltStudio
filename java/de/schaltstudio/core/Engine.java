@@ -422,12 +422,33 @@ public class Engine {
                 }
                 return false;
             }
+            case Circuit.GRANZ: {
+                // Grenzschalter: schließt, sobald der verknüpfte Zylinder die Schwelle erreicht
+                Circuit.Comp zy = linkedCyl(comp);
+                return zy != null && zy.cyl >= comp.thr - 0.02f;
+            }
+            case Circuit.GRANZ_NC: {
+                Circuit.Comp zy = linkedCyl(comp);
+                if (zy == null) return true;   // nicht verknüpft = nicht ausgelöst = leitend
+                return zy.cyl < comp.thr - 0.02f;
+            }
             default: return false;
         }
     }
 
+    /** Verknüpfter Zylinder eines Grenzschalters (oder null). */
+    private Circuit.Comp linkedCyl(Circuit.Comp comp) {
+        if (comp.link == null || comp.link.isEmpty()) return null;
+        Circuit.Comp zy = Circuit.findComp(c.comps, comp.link);
+        if (zy == null) return null;
+        return Circuit.CYL.equals(zy.tag) || Circuit.CYL_S.equals(zy.tag) ? zy : null;
+    }
+
     /** Sichtzustand eines Druckschalters (für die Zeichnung). */
     public boolean pswClosed(Circuit.Comp comp) { return conducts(comp, false); }
+
+    /** Sichtzustand eines Grenzschalters (für die Zeichnung). */
+    public boolean grenzClosed(Circuit.Comp comp) { return conducts(comp, false); }
 
     private boolean compLinkState(Circuit.Comp comp) {
         if (comp.link != null && !comp.link.isEmpty()) {

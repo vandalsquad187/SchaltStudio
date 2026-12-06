@@ -9,7 +9,7 @@ Alle nennenswerten Änderungen. Format nach
 
 ---
 
-## [1.4] – 2026-12-06 (versionCode 5)
+## [1.4] – 2026-12-06 (versionCode 6)
 
 ### Added
 - **Undo/Rückgängig:** „↩" in der Top-Leiste macht die letzte Änderung rückgängig –
@@ -19,15 +19,25 @@ Alle nennenswerten Änderungen. Format nach
 - **Kurzschluss-Warnung:** Die Engine prüft pro Tick, ob die L-/0-Seite (bzw. L1/2/3
   und 0) über leitende Kontakte direkt verbunden ist – beim ersten Auftreten erscheint
   eine Meldung, Spulen dazwischen lösen nichts aus
+- **Unverdrahtete Ports:** Jeder Anschluss, an dem keine Leitung endet, bekommt im
+  Entwurf einen dezenten orangen Ring (Pneumatik-Auslässe 3/5 bleiben ausgenommen,
+  die dürfen offen entlüften; während der Simulation wird nichts gezeichnet)
+- **Grenzschalter B (Schließer) und B-Öffner:** Rollenschalter, der an einer
+  verknüpften Zylinderposition aus- bzw. zurückfährt (Schwelle 25/50/75 % einstellbar,
+  Verknüpfen über „Zylinder antippen"), Name = „B1/B2"
 - **Sim-Start räumt auf:** Beim ▶-Start werden Motorschutzschalter zurückgestellt,
   Taster/Ventile losgelassen, Zylinder in Grundstellung und Zeitrelais auf Null gesetzt
   (Störungen latchten zuvor über das Datei-Laden hinaus)
 - **Beispiel „Wendeschütz":** K1/K2 mit Gegensprech-Verriegelung, Selbsthaltung,
   Not-Halt (S0) und Phasentausch für die Rückwärtsdrehung
+- **Beispiel „Grenzschalter":** Zylinder mit 3/2-Ventil meldet seine Position in den
+  Stromlaufplan (B1 = angedockt, B2 = Grundstellung)
 
 ### Tests
-- `EngineTest` auf 50 Checks erweitert (u. a. vier Kurzschluss-Fälle),
-  `ExSanity` auf 29 Checks (Wendeschütz-Folge: vorwärts → Sperre → Not-Halt → rückwärts → Sperre)
+- `EngineTest` auf 61 Checks erweitert (u. a. vier Kurzschluss-Fälle und der
+  Grenzschalter inkl. Schwelle), `ExSanity` auf 43 Checks (Wendeschütz-Folge:
+  vorwärts → Sperre → Not-Halt → rückwärts → Sperre; Grenzschalter-Meldung in
+  beiden Zylinderlagen; offene Ports)
 
 ---
 

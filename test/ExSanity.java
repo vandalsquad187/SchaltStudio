@@ -151,6 +151,58 @@ public class ExSanity {
             check("Folge-Beispiel: B folgt", zyB.cyl > 0.3f);
         }
 
+        // ---- Grenzschalter ----
+        Examples.Ex gz = null;
+        for (Examples.Ex ex : Examples.all())
+            if (ex.circuit.name.contains("Grenzschalter")) gz = ex;
+        check("Beispiel Grenzschalter vorhanden", gz != null);
+        if (gz != null) {
+            Circuit c = Examples.all().get(indexOfName(gz.circuit.name)).circuit;
+            check("Grenzschalter: keine unverdrahteten Ports", c.openPorts().isEmpty());
+            Engine e = new Engine(c);
+            e.running = true;
+            Circuit.Comp b1 = null, b2 = null, h1 = null, h2 = null, vv = null, zy = null;
+            for (Circuit.Comp comp : c.comps) {
+                if (Circuit.GRANZ.equals(comp.tag)) b1 = comp;
+                if (Circuit.GRANZ_NC.equals(comp.tag)) b2 = comp;
+                if (Circuit.LAMP.equals(comp.tag)) {
+                    if (h1 == null) h1 = comp; else h2 = comp;
+                }
+                if (Circuit.VALVE32.equals(comp.tag)) vv = comp;
+                if (Circuit.CYL_S.equals(comp.tag)) zy = comp;
+            }
+            check("Grenzschalter: Bauteile drin und mit dem Zylinder verknüpft",
+                    b1 != null && b2 != null && h1 != null && h2 != null && vv != null && zy != null
+                            && zy.id.equals(b1.link) && zy.id.equals(b2.link));
+            check("Grenzschalter: Namenspräfix B", "B1".equals(b1.name) && "B2".equals(b2.name));
+            for (int i = 0; i < 6; i++) e.tick();
+            check("Grenzschalter: Grundstellung — H1 aus, H2 an", !h1.powered && h2.powered);
+            check("Grenzschalter: kein Kurzschluss", !e.shortCircuit);
+
+            vv.man = true;                       // Zylinder ausfahren
+            for (int i = 0; i < 45; i++) e.tick();
+            check("Grenzschalter: Zylinder voll ausgefahren", zy.cyl > 0.95f);
+            check("Grenzschalter: Position gemeldet — H1 an, H2 aus", h1.powered && !h2.powered);
+            check("Grenzschalter: weiterhin kein Kurzschluss", !e.shortCircuit);
+
+            vv.man = false;                      // wieder in die Grundstellung
+            for (int i = 0; i < 45; i++) e.tick();
+            check("Grenzschalter: Zurück in der Grundstellung", zy.cyl < 0.05f);
+            check("Grenzschalter: Meldung zurückgesetzt", !h1.powered && h2.powered);
+        }
+
+        // ---- Unverdrahtete Ports ----
+        {
+            Circuit c = Examples.newEmpty();
+            Circuit.Comp s1 = c.addComp(Circuit.PUSHBTN, 6, 10);
+            c.addWire(new int[]{1, 10, 6, 10});   // nur der linke Port ist verdrahtet
+            check("Offene Ports: ein offener Port", c.openPorts().size() == 1);
+            check("Offene Ports: der rechte Port ist offen",
+                    c.openPorts().get(0)[0] == s1.x + 3 && c.openPorts().get(0)[1] == s1.y);
+            c.addWire(new int[]{9, 10, 30, 10});
+            check("Offene Ports: nach dem Ziehen nichts mehr offen", c.openPorts().isEmpty());
+        }
+
         System.out.println(fails == 0 ? "\nALLES OK" : "\n" + fails + " FEHLER");
         if (fails > 0) System.exit(1);
     }

@@ -272,6 +272,8 @@ public class MainActivity extends Activity implements CircuitView.Listener {
                 {Circuit.BIMET, "Motorschutzschalter (Bimetall)"},
                 {Circuit.TIMER, "Zeitrelais (verzögert)"},
                 {Circuit.PSW, "Druckschalter"},
+                {Circuit.GRANZ, "Grenzschalter (Schließer)"},
+                {Circuit.GRANZ_NC, "Grenzschalter (Öffner)"},
                 {Circuit.MOTOR, "Motor (Drehstrom 3~)"},
                 {Circuit.MOTOR6, "Motor 3~ mit 6 Klemmen (Stern/Dreieck)"},
                 {Circuit.RAIL3, "Drehstrom-Schiene L1/L2/L3"}
@@ -334,14 +336,16 @@ public class MainActivity extends Activity implements CircuitView.Listener {
         opts.add("Umbenennen"); ids.add(0);
         boolean linkable = c.tag.equals(Circuit.CONTACT) || c.tag.equals(Circuit.CONTACT_NC)
                 || c.tag.equals(Circuit.SOLENOID) || c.tag.equals(Circuit.PSW)
-                || c.tag.equals(Circuit.VALVE32R);
+                || c.tag.equals(Circuit.VALVE32R)
+                || c.tag.equals(Circuit.GRANZ) || c.tag.equals(Circuit.GRANZ_NC);
         if (linkable) { opts.add("Verknüpfen (Ziel antippen)…"); ids.add(1); }
         if (linkable) { opts.add("Aus Liste wählen…"); ids.add(7); }
         if (c.link != null && !c.link.isEmpty()) { opts.add("Verknüpfung lösen"); ids.add(6); }
         if (c.tag.equals(Circuit.TIMER)) {
             opts.add("Verzögerung: " + delayLabel(c.delaySec) + " ändern…"); ids.add(4);
         }
-        if (c.tag.equals(Circuit.VALVE32R)) {
+        if (c.tag.equals(Circuit.VALVE32R) || c.tag.equals(Circuit.GRANZ)
+                || c.tag.equals(Circuit.GRANZ_NC)) {
             opts.add("Auslöseschwelle: " + Math.round(c.thr * 100) + " % ändern…"); ids.add(5);
         }
         if (c.tag.equals(Circuit.LAMP)) { opts.add("Farbe wechseln (grün/rot)"); ids.add(2); }
@@ -408,7 +412,7 @@ public class MainActivity extends Activity implements CircuitView.Listener {
     void showThrDialog(final Circuit.Comp c) {
         final float[] vals = {0.25f, 0.5f, 0.75f};
         new AlertDialog.Builder(this)
-                .setTitle("Auslöseschwelle des Rollenhebels (Zylinderposition)")
+                .setTitle("Auslöseschwelle (Zylinderposition)")
                 .setItems(new String[]{"25 %", "50 %", "75 %"}, (d, w) -> {
                     view.circuit.markUndo();
                     c.thr = vals[w];
@@ -508,7 +512,8 @@ public class MainActivity extends Activity implements CircuitView.Listener {
             if (c.tag.equals(Circuit.SOLENOID))
                 ok = o.tag.equals(Circuit.VALVE32) || o.tag.equals(Circuit.VALVE32R)
                         || o.tag.equals(Circuit.VALVE52M) || o.tag.equals(Circuit.VALVE52B);
-            else if (c.tag.equals(Circuit.VALVE32R))
+            else if (c.tag.equals(Circuit.VALVE32R) || c.tag.equals(Circuit.GRANZ)
+                    || c.tag.equals(Circuit.GRANZ_NC))
                 ok = o.tag.equals(Circuit.CYL) || o.tag.equals(Circuit.CYL_S);
             else
                 ok = o.tag.equals(Circuit.COIL) || o.tag.equals(Circuit.LAMP)
@@ -625,6 +630,8 @@ public class MainActivity extends Activity implements CircuitView.Listener {
             case Circuit.BIMET: return "Motorschutzschalter";
             case Circuit.TIMER: return "Zeitrelais";
             case Circuit.PSW: return "Druckschalter";
+            case Circuit.GRANZ: return "Grenzschalter";
+            case Circuit.GRANZ_NC: return "Grenzschalter Öffner";
             case Circuit.MOTOR: return "Motor 3~";
             case Circuit.MOTOR6: return "Motor 3~ (6 Klemmen)";
             case Circuit.SUPPLY: return "Druckluft";

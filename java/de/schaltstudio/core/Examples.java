@@ -23,6 +23,7 @@ public class Examples {
         l.add(new Ex("Elektro: Stern-Dreieck-Anlauf mit Motorschutzschalter", exSternDreieck()));
         l.add(new Ex("Elektro: Wendeschütz (Motor vorwärts/rückwärts)", exWende()));
         l.add(new Ex("Elektropneumatik: Zylinder mit Selbsthaltung", exElektroPneu()));
+        l.add(new Ex("Elektropneumatik: Grenzschalter meldet Zylinderposition", exGrenz()));
         return l;
     }
 
@@ -365,6 +366,45 @@ public class Examples {
         kb.link = k1.id; kb.name = k1.name;
         h1.crane = false;
         sp.name = "0Z"; mv.name = "1V1"; zy.name = "1A1";
+        return c;
+    }
+
+    /**
+     * Grenzschalter: Der Zylinder meldet seine Position in den Stromlaufplan.
+     * B1 (Schließer) meldet "angedockt", B2 (Öffner) meldet "in Grundstellung".
+     */
+    private static Circuit exGrenz() {
+        Circuit c = new Circuit();
+        c.name = "Grenzschalter";
+        c.addComp(Circuit.RAIL_L, 1, 2);
+        c.addComp(Circuit.RAIL_R, 44, 2);
+        Circuit.Comp b1 = c.addComp(Circuit.GRANZ, 8, 6);       // Schließer: meldet Position
+        Circuit.Comp h1 = c.addComp(Circuit.LAMP, 20, 6);
+        Circuit.Comp b2 = c.addComp(Circuit.GRANZ_NC, 8, 10);   // Öffner: meldet Grundstellung
+        Circuit.Comp h2 = c.addComp(Circuit.LAMP, 20, 10);
+        Circuit.Comp sp = c.addComp(Circuit.SUPPLY, 2, 17);
+        Circuit.Comp vv = c.addComp(Circuit.VALVE32, 7, 15);
+        Circuit.Comp zy = c.addComp(Circuit.CYL_S, 15, 13);
+
+        // Stromkreis 1: L -> B1 -> H1 -> 0
+        c.addWire(new int[]{1, 6, 8, 6});
+        c.addWire(new int[]{11, 6, 20, 6});
+        c.addWire(new int[]{23, 6, 44, 6});
+        // Stromkreis 2: L -> B2 -> H2 -> 0
+        c.addWire(new int[]{1, 10, 8, 10});
+        c.addWire(new int[]{11, 10, 20, 10});
+        c.addWire(new int[]{23, 10, 44, 10});
+        // Pneumatik: Versorgung (4,18) -> 1 (7,16)
+        c.addWire(new int[]{4, 18, 5, 18, 5, 16, 7, 16}, false);
+        // 2 (9,16) -> A (16,14)
+        c.addWire(new int[]{9, 16, 16, 16, 16, 14}, false);
+
+        b1.link = zy.id; b2.link = zy.id;
+        b1.thr = b2.thr = 0.5f;
+        h1.crane = false;              // H1 grün: Zylinder angedockt
+        sp.name = "0Z"; vv.name = "1V1"; zy.name = "1A1";
+        h1.name = "H1 angedockt"; h2.name = "H2 Grundstellung";
+        b1.name = "B1"; b2.name = "B2";
         return c;
     }
 }
