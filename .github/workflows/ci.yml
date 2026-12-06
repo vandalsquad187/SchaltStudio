@@ -18,14 +18,17 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: SDK-Lizenzen akzeptieren
-        run: yes | sdkmanager --licenses > /dev/null || true
-
-      - name: SDK-Pakete installieren
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      # Der Runner-Image bringt das Android SDK mit (ANDROID_HOME).
+      # android-actions/setup-android wird bewusst NICHT genutzt: sie hakt an
+      # einem eingefrorenen cmdline-tools-Version und am Legacy-Paket "tools",
+      # das es nicht mehr gibt (→ Exit 1).
+      - name: Android SDK vorbereiten
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          echo "sdkmanager: $SM"
+          yes | "$SM" --licenses > /dev/null || true
+          "$SM" "platforms;android-36" "build-tools;36.0.0"
 
       - name: APK bauen
         run: bash build.sh
